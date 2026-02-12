@@ -1,0 +1,368 @@
+#!/bin/bash
+
+
+function create_db()
+{
+	clear
+        read -p "Enter The Name Of Database : " dbName
+        if [ -d "$dbName" ]
+        then
+	       	echo "The Database Already Exist!!!!!"
+	elif [ -z "$dbName" ]
+	then
+       		echo "Database name cannot be empty!!!!"
+        else
+                mkdir "$dbName"
+                echo "The Database Created Successfully "
+        fi
+        read -p "Press Enter To Continue......"
+}
+
+function list_db()
+{
+        clear
+	res=$(ls -d */ 2>/dev/null )
+	if [ -z "$res" ]
+	then 
+		echo "There is No Databases YET !!"
+	else
+		echo "Available Databases "
+		echo "--------------------"
+		echo "$res"
+	fi
+        read -p "Press Enter To Continue......"
+}
+
+create_table()
+{
+	clear
+	echo "You Are Inside Database :" $1 ""
+       	echo "--------------------------------"
+    	read -p "Enter Table Name: " tableName
+
+    	if [ -f "$tableName" ]
+    	then
+        	echo "Table Already Exists!!!!"
+	elif [ -z "$tableName" ]
+	then
+		echo "Table Name Cannot Be Empty!!!!"
+        return
+    	fi
+
+    	read -p "How Many Columns? " colCount
+    	columns=""
+    
+    	for (( i=1; i<=colCount; i++ )) 
+    	do
+        	read -p "Enter Column $i Name: " colName
+        	read -p "Enter Datatype (int/string) For $colName: " colType
+        	read -p "Is It Primary Key? (Y/N): " pk
+
+        	if [ "$pk" == "Y" ]
+       		then
+            		columns+="${colName}:${colType}:pk,"
+        	else
+            		columns+="${colName}:${colType},"
+        	fi
+    	done
+
+	echo "$columns" > "$tableName"
+    	echo "Table $tableName Created Successfully....."
+}
+
+
+function list_table()
+{
+	clear
+	res=$(ls 2>/dev/null)
+	if [ -z "$res" ]
+	then
+		echo "There Is No Table YET !!"
+	else
+		echo "Availabe Tables"
+		echo "----------------"
+		echo "$res"
+	fi
+	read -p "Please Enter To Continu....."
+}
+
+function drop_table()
+{
+	clear
+	read -p "Enter The Name Of Table You Want To Delete : " tableName
+        if [ -f "$tableName" ]
+        then
+                rm -r "$tableName"
+                echo "The Table Deleted Successfully"
+        elif [ -z "$tableName" ]
+        then
+                echo "Table Name Cannot Be Empty!!"
+        else
+                echo "There Is No Such Table With This Name!!!"
+        fi
+        read -p "Press Enter To Continue......"
+
+}
+
+function insert_into()
+{
+	clear 
+	read -p "Enter The Table Name You Want To Inser In : " tableName
+	if [ -f "$tableName" ]
+        then
+
+		metaData=$(head -n 1 "$tableName")
+		columnCount=$(echo "$metaData" | awk -F',' '{print NF-1}')
+		rowData=""
+		for((i=1 ;i<=columnCount ; i++ ))
+		do
+			columnInfo=$(echo "$metaData" | awk -v columnNumber=$i -F',' '{print $columnNumber}')
+			
+			columnName=$(echo "$columnInfo" | awk -F':' '{print $1}')
+			columnType=$(echo "$columnInfo" | awk -F':' '{print $2}')
+
+			read -p "Enter Data in Cloumn ["$columnName"] With Datatype ["$columnType"] " data
+
+			if [ $i -eq $columnCount ] 
+			then
+				rowData+="$data"
+			else
+				rowData+="$data:"
+			fi
+		done
+		
+		echo "$rowData" >> "$tableName"
+		echo "Insertion Done Successfully"
+
+        elif [ -z "$tableName" ]
+        then
+                echo "Table Name Cannot Be Empty!!"
+        else
+                echo "There Is No Such Table With This Name!!!"
+        fi
+        read -p "Press Enter To Continue......"
+
+
+}
+
+function select_from()
+{
+	clear
+        read -p "Enter The Table Name You Want To Select From : " tableName
+        if [ -f "$tableName" ]
+	then 
+		metaData=$(head -n 1 "$tableName")
+		read -p "Select The Row You Want To Display : " rowNum
+		targetRow=$((rowNum + 1))
+		Data=$(awk -v r=$targetRow 'NR==r {print $0}' "$tableName")
+		if [ -z "$Data" ]
+		then
+			echo "The Row You Selected Is Empty !!"
+		else
+			echo "$metaData"
+			echo "$Data"
+		fi
+
+
+	elif [ -z "$tableName" ]
+	then
+		echo "Table Name Cannot Be Empty!!"
+	else
+                echo "There Is No Such Table With This Name!!!"
+	fi
+	read -p "Press Enter To Continue......"
+}
+
+
+function delete_from()
+{
+        clear
+        read -p "Enter The Table Name You Want To Delete From : " tableName
+        if [ -f "$tableName" ]
+        then
+                read -p "Select The Row You Want To Delete : " rowNum
+                targetRow=$((rowNum + 1))
+		sed -i ""$targetRow"d" "$tableName"
+		echo "The Row Deleted Successfully"
+
+        elif [ -z "$tableName" ]
+        then
+                echo "Table Name Cannot Be Empty!!"
+        else
+                echo "There Is No Such Table With This Name!!!"
+        fi
+        read -p "Press Enter To Continue......"
+}
+
+function update_table()
+{
+	clear
+        read -p "Enter The Table Name You Want To Update On : " tableName
+        if [ -f "$tableName" ]
+        then
+		cat "$tableName"
+		echo "-------------------------"
+                read -p "Select The Row You Want To Update : " rowNum
+		read -p "Enter The New Data and Keep In Mind To Separate Between Columns With [:] " newData	
+		sed -i ""$rowNum"c\\"$newData"" "$tableName"
+		echo "The Row Updated Successfully"
+        elif [ -z "$tableName" ]
+        then
+                echo "Table Name Cannot Be Empty!!"
+        else
+                echo "There Is No Such Table With This Name!!!"
+        fi
+        read -p "Press Enter To Continue......"
+
+}
+
+function sub_menu()
+{
+	options=(
+	"Create Table"
+	"List Table"
+	"Drop Table"
+	"Insert Into Table"
+	"Select From Table"
+	"Delete From Table"
+	"Update Table"
+	"Exit"
+	)
+
+
+	selected=0
+
+	while true; 
+	do
+		clear
+		echo "You Are Inside Database : "$1" "
+		echo "--------------------------------"
+		echo "Sub_Menu:"
+   	 	echo "---------"
+
+    	for i in "${!options[@]}"; do
+        	if [ $i -eq "$selected" ]; then
+            	tput rev
+            	echo "${options[$i]}"
+            	tput sgr0
+        	else
+            	echo "  ${options[$i]}"
+        	fi
+    	done
+
+    	read -rsn1 key
+    	case $key in
+        	A) ((selected--)) ;;
+        	B) ((selected++)) ;;
+        	"")
+            	case $selected in
+                	0) create_table "$1" ;;
+                	1) list_table ;;
+                	2) drop_table ;;
+                	3) insert_into ;;
+			4) select_from ;;
+			5) delete_from ;;
+			6) update_table;;
+			7)exit ;; #cd .. ; return ;;
+            	esac
+            	;;
+    	esac
+    	((selected < 0)) && selected=$((${#options[@]}-1))
+    	((selected >= ${#options[@]})) && selected=0
+	done 
+}
+
+function connect_db()
+{
+	clear
+	read -p "Enter The Database You Want To Connect With : " dbName
+	if [ -d "$dbName" ]
+	then
+	    	DbPath="$(pwd)/$dbName"
+        	cd "$DbPath" || { echo "Failed To Enter Database Directory"; return; }
+		sub_menu "$dbName"
+		return
+
+	elif [ -z "$dbName" ]
+        then
+                echo "Database Name Cannot Be Empty!!"
+        else
+                echo "There Is No Such Database With This Name!!!"
+	fi
+      	read -p "Press Enter To Continue....."	
+}
+
+function drop_db()
+{
+	clear
+        read -p "Enter The Name Of Database You Want to Delete : " dbName
+        if [ -d "$dbName" ]
+        then
+		rm -r "$dbName"
+                echo "The Database Deleted Successfully"
+        elif [ -z "$dbName" ]
+        then
+                echo "Database Name Cannot Be Empty!!"
+	else
+		echo "There Is No Such Database With This Name!!!"
+        fi
+        read -p "Press Enter To Continue......"
+
+}
+
+
+
+
+
+
+
+
+
+
+
+cd "Databases" || { echo "Failed To Enter Databases Directory!!!!!" ; return ; }
+
+options=(
+"Create Database"
+"List Databases"
+"Connect To Database"
+"Drop Database"
+"Exit"
+)
+
+
+selected=0 
+
+while true; do
+    clear
+    echo "Main Menu:"
+    echo "-----------"
+
+    for i in "${!options[@]}"; do
+        if [ $i -eq "$selected" ]; then
+            tput rev
+            echo "${options[$i]}"
+            tput sgr0
+        else
+            echo "${options[$i]}"
+        fi	
+    done
+
+    read -rsn1 key
+    case $key in
+        A) ((selected--)) ;;
+        B) ((selected++)) ;;
+        "")
+            case $selected in
+		0) create_db ;;
+		1) list_db;;
+                2) connect_db ;;
+                3) drop_db ;;
+                4) break ;;
+            esac
+            ;;
+    esac
+
+    ((selected < 0)) && selected=$((${#options[@]}-1))
+    ((selected >= ${#options[@]})) && selected=0
+done
