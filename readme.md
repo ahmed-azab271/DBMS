@@ -24,7 +24,7 @@ A lightweight file-based mini-database management system implemented in **Bash**
 
 ---
 
-## Installation / Setup
+## Setup
 
 1. Make the main script executable (the project script file is named `Database_Management_System`):
 
